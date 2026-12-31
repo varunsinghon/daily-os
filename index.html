@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="DAILY OS" />
+  <meta name="theme-color" content="#f2f2f2" />
+  <title>DAILY OS — Schedule & Year Habit Matrix</title>
+
+  <!-- Typography: Clash Display, Satoshi, Instrument Serif -->
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link href="https://api.fontshare.com/v2/css?f[]=clash-display@600,700&f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#f2f2f2',
+            ink: '#111111',
+            obsidian: '#1e1e1e',
+            muted: '#838282',
+            hairline: 'rgba(30, 30, 30, 0.14)',
+          },
+          fontFamily: {
+            display: ['"Clash Display"', 'sans-serif'],
+            sans: ['"Satoshi"', 'sans-serif'],
+            serif: ['"Instrument Serif"', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg: #f2f2f2;
+      --ink: #111111;
+      --surface: #ffffff;
+      --muted: #838282;
+      --border: rgba(30, 30, 30, 0.14);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Echo Stack Hero */
+    .echo-wrap {
+      position: relative;
+      display: inline-block;
+      line-height: 0.88;
+      letter-spacing: -0.05em;
+      font-family: 'Clash Display', sans-serif;
+      font-weight: 700;
+      user-select: none;
+    }
+    .echo-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .echo-1 { transform: translate(-0.04em, -0.04em); color: #bfbfbf; z-index: 4; }
+    .echo-2 { transform: translate(-0.08em, -0.08em); color: #c9c9c9; z-index: 3; }
+    .echo-3 { transform: translate(-0.12em, -0.12em); color: #d1d1d1; z-index: 2; }
+    .echo-4 { transform: translate(-0.16em, -0.16em); color: #d9d9d9; z-index: 1; }
+    .echo-front { position: relative; color: #111111; z-index: 5; }
+
+    /* Brutalist Square Checkbox */
+    .brutalist-check {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 22px;
+      height: 22px;
+      min-width: 22px;
+      border: 1.5px solid #111111;
+      background: transparent;
+      border-radius: 0;
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+    .brutalist-check::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      background: #f2f2f2;
+      transform: scale(0);
+      transition: transform 140ms cubic-bezier(0.77, 0, 0.175, 1);
+    }
+    .brutalist-check:checked {
+      background: #111111;
+    }
+    .brutalist-check:checked::before {
+      transform: scale(1);
+    }
+
+    /* Sticky Matrix Column */
+    .matrix-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 10;
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+    }
+
+    /* Bespoke Card Icon Rotation */
+    .geo-card:hover .geo-box {
+      transform: rotate(12deg) scale(1.05);
+    }
+    .geo-box {
+      transition: transform 420ms cubic-bezier(0.77, 0, 0.175, 1);
+    }
+
+    /* Hide Scrollbar cleanly */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- STICKY HEADER -->
+  <header class="sticky top-0 z-40 h-20 px-4 md:px-10 flex items-center justify-between border-b border-hairline"
+          style="background: rgba(242, 242, 242, 0.9); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);">
+    <div class="flex items-center gap-3">
+      <div class="w-3 h-3 bg-ink"></div>
+      <span class="font-display font-bold tracking-tight text-lg md:text-xl uppercase">DAILY OS</span>
+    </div>
+
+    <nav class="flex items-center gap-4 md:gap-8 text-[12px] md:text-[13px] font-medium uppercase tracking-widest">
+      <button data-tab="today" class="nav-btn text-ink border-b-2 border-ink pb-1 transition-colors">Today</button>
+      <button data-tab="matrix" class="nav-btn text-muted hover:text-ink pb-1 transition-colors">Matrix</button>
+      <button data-tab="stats" class="nav-btn text-muted hover:text-ink pb-1 transition-colors">Stats</button>
+    </nav>
+
+    <button id="headerSyncPill" class="hidden sm:inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-obsidian text-[11px] uppercase tracking-widest font-medium hover:bg-ink hover:text-paper transition-colors">
+      <span id="headerDot" class="w-1.5 h-1.5 rounded-full bg-muted"></span>
+      <span id="headerStatusText">LOCAL</span>
+    </button>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 md:px-10 pb-20">
+
+    <!-- HERO ECHO STACK -->
+    <section class="pt-10 pb-8 md:pt-14 md:pb-12 border-b border-hairline flex flex-col items-center text-center">
+      <div class="echo-wrap text-[13vw] md:text-[108px] uppercase">
+        <span class="echo-layer echo-4" aria-hidden="true">DISCIPLINE</span>
+        <span class="echo-layer echo-3" aria-hidden="true">DISCIPLINE</span>
+        <span class="echo-layer echo-2" aria-hidden="true">DISCIPLINE</span>
+        <span class="echo-layer echo-1" aria-hidden="true">DISCIPLINE</span>
+        <span class="echo-front">DISCIPLINE</span>
+      </div>
+      <p class="mt-4 max-w-xl text-sm md:text-base text-muted tracking-tight">
+        Execute every 30-minute block with <span class="font-serif italic text-ink text-xl md:text-2xl">precision</span> — income, proof, health, and cash discipline.
+      </p>
+    </section>
+
+    <!-- TAB 1: TODAY -->
+    <section id="tab-today" class="tab-panel pt-6">
+      <!-- Date Controls -->
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-hairline">
+        <div>
+          <div class="text-[11px] uppercase tracking-widest text-muted mb-1">Active Date</div>
+          <div class="flex items-center gap-3">
+            <button id="prevDayBtn" class="w-9 h-9 border border-hairline flex items-center justify-center hover:bg-ink hover:text-paper transition-colors text-sm font-bold">&larr;</button>
+            <h2 id="activeDateLabel" class="font-display font-bold text-2xl md:text-3xl tracking-tight">2027-01-01</h2>
+            <button id="nextDayBtn" class="w-9 h-9 border border-hairline flex items-center justify-center hover:bg-ink hover:text-paper transition-colors text-sm font-bold">&rarr;</button>
+            <button id="jumpTodayBtn" class="px-3 h-9 border border-obsidian text-[11px] uppercase tracking-widest font-medium hover:bg-ink hover:text-paper transition-colors">Today</button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-6">
+          <div class="text-right">
+            <div class="text-[11px] uppercase tracking-widest text-muted">Daily Progress</div>
+            <div class="font-display font-bold text-2xl md:text-3xl"><span id="todayPct">0</span>%</div>
+          </div>
+          <div class="w-28 md:w-36 h-2 bg-[#d9d9d9]">
+            <div id="todayBar" class="h-full bg-ink transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Horizontal 7-Day Strip -->
+      <div id="weekStrip" class="grid grid-cols-7 gap-1.5 py-4 border-b border-hairline"></div>
+
+      <!-- Quick Controls -->
+      <div class="flex items-center justify-between py-4">
+        <button id="toggleSleepBtn" class="text-[11px] uppercase tracking-widest font-medium underline underline-offset-4 hover:text-muted">
+          Show Sleep Block (00:00 – 07:00)
+        </button>
+        <span id="todayCountLabel" class="text-[11px] uppercase tracking-widest text-muted">0 / 48 Completed</span>
+      </div>
+
+      <!-- 30-Min Checklist Container -->
+      <div id="scheduleList" class="border-t border-hairline divide-y divide-hairline"></div>
+    </section>
+
+    <!-- TAB 2: MATRIX (JAN-DEC x 1-31) -->
+    <section id="tab-matrix" class="tab-panel hidden pt-6">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-5 border-b border-hairline">
+        <div>
+          <div class="text-[11px] uppercase tracking-widest text-muted mb-1">Full-Year Grid</div>
+          <h2 class="font-display font-bold text-2xl md:text-3xl tracking-tight">Habit Matrix — <span id="matrixYearTitle">2027</span></h2>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="matrixYearSelect" class="h-9 px-3 bg-paper border border-obsidian text-xs uppercase tracking-widest font-medium">
+            <option value="2026">2026</option>
+            <option value="2027" selected>2027</option>
+            <option value="2028">2028</option>
+          </select>
+
+          <select id="matrixFilterSelect" class="h-9 px-3 bg-paper border border-obsidian text-xs uppercase tracking-widest font-medium">
+            <option value="ALL">All Day %</option>
+            <option value="07:30">Sudarshan Kriya (07:30)</option>
+            <option value="09:00">Income Sprint (09:00)</option>
+            <option value="10:00">SQL & Data Proof (10:00)</option>
+            <option value="17:00">Gym & Strength (17:00)</option>
+            <option value="21:30">Expense Lock (21:30)</option>
+          </select>
+        </div>
+      </div>
+
+      <p class="py-3 text-xs text-muted">
+        Tap any day cell to jump directly into that date. Darker squares indicate higher completion.
+      </p>
+
+      <div class="matrix-scroll border border-hairline bg-paper">
+        <table id="matrixTable" class="border-collapse text-[11px] w-max min-w-full"></table>
+      </div>
+
+      <!-- Legend -->
+      <div class="flex items-center justify-end gap-2 mt-3 text-[10px] uppercase tracking-widest text-muted">
+        <span>0%</span>
+        <span class="w-3.5 h-3.5 border border-hairline bg-transparent"></span>
+        <span class="w-3.5 h-3.5 bg-[#d9d9d9]"></span>
+        <span class="w-3.5 h-3.5 bg-[#a6a6a6]"></span>
+        <span class="w-3.5 h-3.5 bg-[#5c5c5c]"></span>
+        <span class="w-3.5 h-3.5 bg-[#111111]"></span>
+        <span>100%</span>
+      </div>
+    </section>
+
+    <!-- TAB 3: STATS & SYNC -->
+    <section id="tab-stats" class="tab-panel hidden pt-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Card 1: Streak & Output -->
+        <div class="geo-card p-6 border border-hairline bg-transparent hover:bg-white transition-colors duration-300 flex flex-col justify-between min-h-[240px]">
+          <div class="flex items-start justify-between">
+            <div class="geo-box w-14 h-14 border border-ink flex items-center justify-center">
+              <div class="w-6 h-6 bg-ink"></div>
+            </div>
+            <span class="text-[10px] uppercase tracking-widest text-muted">01 / Metrics</span>
+          </div>
+          <div class="mt-8">
+            <div class="text-[11px] uppercase tracking-widest text-muted">Current Streak</div>
+            <div id="statStreak" class="font-display font-bold text-5xl tracking-tight mt-1">0d</div>
+            <div class="mt-3 text-xs text-muted">
+              Month Ticks: <strong id="statMonthTicks" class="text-ink">0</strong> &nbsp;|&nbsp;
+              Best Day: <strong id="statBestDay" class="text-ink">0%</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Cloud Sync -->
+        <div class="geo-card p-6 border border-hairline bg-transparent hover:bg-white transition-colors duration-300 flex flex-col justify-between min-h-[240px]">
+          <div class="flex items-start justify-between">
+            <div class="geo-box w-14 h-14 border border-ink rounded-full flex items-center justify-center">
+              <div class="w-4 h-4 rounded-full bg-ink"></div>
+            </div>
+            <span class="text-[10px] uppercase tracking-widest text-muted">02 / Cloud</span>
+          </div>
+          <div class="mt-8">
+            <div id="syncBadgeTitle" class="font-display font-bold text-2xl tracking-tight">Local Fallback</div>
+            <p id="syncBadgeSub" class="text-xs text-muted mt-1">Offline — saved in browser storage</p>
+            <div id="userIdDisplay" class="hidden mt-2 text-[10px] font-mono text-muted truncate">
+              UID: <span id="userIdText"></span>
+            </div>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button id="googleAuthBtn" class="px-4 py-2 bg-ink text-paper text-[11px] uppercase tracking-widest font-medium hover:bg-obsidian transition-colors">
+                Sign in with Google
+              </button>
+              <button id="signOutBtn" class="hidden px-4 py-2 border border-ink text-[11px] uppercase tracking-widest font-medium hover:bg-ink hover:text-paper transition-colors">
+                Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Export & Backup -->
+        <div class="geo-card p-6 border border-hairline bg-transparent hover:bg-white transition-colors duration-300 flex flex-col justify-between min-h-[240px]">
+          <div class="flex items-start justify-between">
+            <div class="geo-box w-14 h-14 border border-ink flex items-center justify-center">
+              <div class="w-8 h-[2px] bg-ink"></div>
+            </div>
+            <span class="text-[10px] uppercase tracking-widest text-muted">03 / Backup</span>
+          </div>
+          <div class="mt-8">
+            <div class="font-display font-bold text-2xl tracking-tight">CSV Archive</div>
+            <p class="text-xs text-muted mt-1">Export every date, completed 30-min slot, and inline note.</p>
+            <button id="exportCsvBtn" class="mt-4 inline-flex items-center gap-2 px-4 py-2 border border-obsidian text-[11px] uppercase tracking-widest font-bold hover:bg-ink hover:text-paper transition-colors">
+              Download CSV &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-obsidian text-[#f6f6f6]/60 border-t border-white/5 px-4 md:px-10 py-10">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4 text-[11px] uppercase tracking-widest">
+      <div>
+        <span class="text-[#f6f6f6] font-display font-bold text-sm tracking-tight">DAILY OS</span>
+        <span class="ml-3">Swiss Brutalist Personal Tracker</span>
+      </div>
+      <div>Cloud-Synced via Firebase Firestore &bull; iPhone PWA Ready</div>
+    </div>
+  </footer>
+
+  <!-- APP & FIREBASE LOGIC -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInAnonymously,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // --- 1. Full 24-Hour 30-Min Schedule ---
+    const SCHEDULE_SLOTS = [
+      { id: "00:00", label: "Sleep (DnD, phone away)", cat: "Sleep" },
+      { id: "00:30", label: "Sleep", cat: "Sleep" },
+      { id: "01:00", label: "Sleep", cat: "Sleep" },
+      { id: "01:30", label: "Sleep", cat: "Sleep" },
+      { id: "02:00", label: "Sleep", cat: "Sleep" },
+      { id: "02:30", label: "Sleep", cat: "Sleep" },
+      { id: "03:00", label: "Sleep", cat: "Sleep" },
+      { id: "03:30", label: "Sleep", cat: "Sleep" },
+      { id: "04:00", label: "Sleep", cat: "Sleep" },
+      { id: "04:30", label: "Sleep", cat: "Sleep" },
+      { id: "05:00", label: "Sleep", cat: "Sleep" },
+      { id: "05:30", label: "Sleep", cat: "Sleep" },
+      { id: "06:00", label: "Sleep", cat: "Sleep" },
+      { id: "06:30", label: "Sleep", cat: "Sleep" },
+      { id: "07:00", label: "Wake, water, sunlight, urgent check", cat: "Health" },
+      { id: "07:30", label: "Bath + Sudarshan Kriya", cat: "Health" },
+      { id: "08:00", label: "Full-body stretching & mobility", cat: "Health" },
+      { id: "08:30", label: "Budget breakfast + Top 3 tasks", cat: "Health" },
+      { id: "09:00", label: "Income Sprint 1: Apply target roles", cat: "Income" },
+      { id: "09:30", label: "Income Sprint 2: Freelance/agency outreach", cat: "Income" },
+      { id: "10:00", label: "Technical Deep Work: SQL queries", cat: "Proof" },
+      { id: "10:30", label: "Technical Deep Work: Edge cases & notes", cat: "Proof" },
+      { id: "11:00", label: "Showcase Project: Dataset / cohort model", cat: "Proof" },
+      { id: "11:30", label: "Showcase Project: BI view & verify", cat: "Proof" },
+      { id: "12:00", label: "Break: walk, hydrate, eye rest", cat: "Reset" },
+      { id: "12:30", label: "MBA / Concept Notes 1: Summary", cat: "Study" },
+      { id: "13:00", label: "MBA / Concept Notes 2: Applied problem", cat: "Study" },
+      { id: "13:30", label: "Lunch (screen-free, high-protein)", cat: "Health" },
+      { id: "14:00", label: "Expense & Runway Audit (daily burn)", cat: "Finance" },
+      { id: "14:30", label: "Trend & Cert Defense (1 practical rule)", cat: "Study" },
+      { id: "15:00", label: "Follow-Ups & Referrals", cat: "Income" },
+      { id: "15:30", label: "Interview / Gap Drill (60-sec script)", cat: "Income" },
+      { id: "16:00", label: "Pre-workout fuel & bag prep", cat: "Health" },
+      { id: "16:30", label: "Commute / transition to gym", cat: "Health" },
+      { id: "17:00", label: "Gym / Strength Session 1", cat: "Health" },
+      { id: "17:30", label: "Gym / Strength Session 2", cat: "Health" },
+      { id: "18:00", label: "Cooldown, shower, reset", cat: "Health" },
+      { id: "18:30", label: "Artifact Commit & 3-line daily log", cat: "Proof" },
+      { id: "19:00", label: "Dinner (home-cooked, simple)", cat: "Health" },
+      { id: "19:30", label: "Walk after dinner (decompression)", cat: "Health" },
+      { id: "20:00", label: "Family check-in / light chores", cat: "Life" },
+      { id: "20:30", label: "Tomorrow's JD queue / light comms", cat: "Income" },
+      { id: "21:00", label: "Non-technical reading / calm audio", cat: "Reset" },
+      { id: "21:30", label: "Finance & Tomorrow Lock (₹0 impulse)", cat: "Finance" },
+      { id: "22:00", label: "Hygiene, clothes/notes prep, dim lights", cat: "Reset" },
+      { id: "22:30", label: "Wind-down & 3-line reflection", cat: "Reset" },
+      { id: "23:00", label: "Lights out / settle for sleep", cat: "Sleep" },
+      { id: "23:30", label: "Sleep", cat: "Sleep" }
+    ];
+
+    const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+
+    // --- 2. State ---
+    let state = {
+      activeDate: toDateStr(new Date()),
+      showSleep: false,
+      matrixYear: 2027,
+      matrixFilter: "ALL",
+      data: {} // { "YYYY-MM-DD": { ticks: { "07:30": true }, notes: { "07:30": "..." } } }
+    };
+
+    let app, auth, db;
+    let currentUser = null;
+    let unsubscribeDocs = null;
+    const LOCAL_KEY = "daily_os_tracker_v1";
+
+    // --- 3. Date Helpers ---
+    function toDateStr(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+    function parseDateStr(str) {
+      const [y, m, d] = str.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+    function addDays(str, delta) {
+      const d = parseDateStr(str);
+      d.setDate(d.getDate() + delta);
+      return toDateStr(d);
+    }
+    function getDayRecord(dateStr) {
+      if (!state.data[dateStr]) state.data[dateStr] = { ticks: {}, notes: {} };
+      return state.data[dateStr];
+    }
+    function getDayPct(dateStr) {
+      const rec = state.data[dateStr];
+      if (!rec || !rec.ticks) return 0;
+      const done = SCHEDULE_SLOTS.filter(s => rec.ticks[s.id]).length;
+      return Math.round((done / SCHEDULE_SLOTS.length) * 100);
+    }
+
+    // --- 4. Persistence (Local + Firestore) ---
+    function saveLocalFallback() {
+      try { localStorage.setItem(LOCAL_KEY, JSON.stringify(state.data)); } catch (_) {}
+    }
+    function loadLocalFallback() {
+      try {
+        const raw = localStorage.getItem(LOCAL_KEY);
+        if (raw) state.data = JSON.parse(raw) || {};
+      } catch (_) {}
+    }
+    async function persistDay(dateStr) {
+      saveLocalFallback();
+      if (!db || !currentUser) return;
+      try {
+        const rec = getDayRecord(dateStr);
+        await setDoc(doc(db, "users", currentUser.uid, "days", dateStr), rec, { merge: true });
+      } catch (err) {
+        console.error("Firestore write error:", err);
+      }
+    }
+
+    function subscribeUserDocs(uid) {
+      if (unsubscribeDocs) unsubscribeDocs();
+      const colRef = collection(db, "users", uid, "days");
+      unsubscribeDocs = onSnapshot(colRef, (snapshot) => {
+        snapshot.forEach((docSnap) => {
+          const remote = docSnap.data();
+          if (remote && typeof remote === "object") {
+            state.data[docSnap.id] = {
+              ticks: remote.ticks || {},
+              notes: remote.notes || {}
+            };
+          }
+        });
+        saveLocalFallback();
+        renderAll();
+      }, (err) => {
+        console.error("Firestore snapshot error:", err);
+      });
+    }
+
+    // --- 5. UI Helpers ---
+    function updateSyncUI(title, sub) {
+      document.getElementById("syncBadgeTitle").textContent = title;
+      document.getElementById("syncBadgeSub").textContent = sub;
+      document.getElementById("headerStatusText").textContent = title.toUpperCase();
+      const dot = document.getElementById("headerDot");
+      dot.className = title.includes("Cloud")
+        ? "w-1.5 h-1.5 rounded-full bg-ink"
+        : "w-1.5 h-1.5 rounded-full bg-muted";
+    }
+
+    function renderWeekStrip() {
+      const strip = document.getElementById("weekStrip");
+      strip.innerHTML = "";
+      const active = parseDateStr(state.activeDate);
+      const dayLabels = ["S","M","T","W","T","F","S"];
+      const start = new Date(active);
+      start.setDate(active.getDate() - 3);
+
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start);
+        d.setDate(start.getDate() + i);
+        const ds = toDateStr(d);
+        const pct = getDayPct(ds);
+        const isActive = ds === state.activeDate;
+
+        const btn = document.createElement("button");
+        btn.className = `py-2 border text-center transition-colors ${
+          isActive
+            ? "bg-ink text-paper border-ink"
+            : "border-hairline hover:border-ink"
+        }`;
+        btn.innerHTML = `
+          <div class="text-[10px] uppercase tracking-widest ${isActive ? "text-paper/70" : "text-muted"}">${dayLabels[d.getDay()]}</div>
+          <div class="font-display font-bold text-base leading-tight">${d.getDate()}</div>
+          <div class="text-[9px] mt-0.5 ${isActive ? "text-paper/80" : "text-muted"}">${pct}%</div>
+        `;
+        btn.addEventListener("click", () => {
+          state.activeDate = ds;
+          renderAll();
+        });
+        strip.appendChild(btn);
+      }
+    }
+
+    function renderSchedule() {
+      const rec = getDayRecord(state.activeDate);
+      const list = document.getElementById("scheduleList");
+      list.innerHTML = "";
+
+      const visibleSlots = state.showSleep
+        ? SCHEDULE_SLOTS
+        : SCHEDULE_SLOTS.filter(s => s.id >= "07:00" && s.id < "23:30");
+
+      visibleSlots.forEach((slot) => {
+        const checked = !!rec.ticks[slot.id];
+        const note = rec.notes[slot.id] || "";
+
+        const row = document.createElement("div");
+        row.className = "py-3.5 px-1 flex flex-col gap-2";
+
+        row.innerHTML = `
+          <div class="flex items-start gap-3">
+            <input type="checkbox" class="brutalist-check mt-0.5" ${checked ? "checked" : ""} data-slot="${slot.id}" />
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-xs font-bold tracking-tight ${checked ? "line-through text-muted" : "text-ink"}">${slot.id}</span>
+                <span class="text-[10px] uppercase tracking-widest text-muted border border-hairline px-1.5 py-0.5">${slot.cat}</span>
+              </div>
+              <div class="text-sm mt-0.5 ${checked ? "line-through text-muted" : "text-ink font-medium"}">${slot.label}</div>
+            </div>
+          </div>
+          <div class="pl-8">
+            <input
+              type="text"
+              data-note="${slot.id}"
+              value="${note.replace(/"/g, '&quot;')}"
+              placeholder="Add note / proof / metric..."
+              class="w-full bg-transparent border-b border-transparent focus:border-ink text-xs py-1 outline-none text-muted focus:text-ink transition-colors"
+            />
+          </div>
+        `;
+
+        row.querySelector("input[type='checkbox']").addEventListener("change", (e) => {
+          rec.ticks[slot.id] = e.target.checked;
+          if (!e.target.checked) delete rec.ticks[slot.id];
+          persistDay(state.activeDate);
+          renderAll();
+        });
+
+        row.querySelector("input[type='text']").addEventListener("change", (e) => {
+          const val = e.target.value.trim();
+          if (val) rec.notes[slot.id] = val;
+          else delete rec.notes[slot.id];
+          persistDay(state.activeDate);
+        });
+
+        list.appendChild(row);
+      });
+
+      const totalDone = SCHEDULE_SLOTS.filter(s => rec.ticks[s.id]).length;
+      const pct = Math.round((totalDone / SCHEDULE_SLOTS.length) * 100);
+      document.getElementById("activeDateLabel").textContent = state.activeDate;
+      document.getElementById("todayPct").textContent = pct;
+      document.getElementById("todayBar").style.width = `${pct}%`;
+      document.getElementById("todayCountLabel").textContent = `${totalDone} / ${SCHEDULE_SLOTS.length} Completed`;
+    }
+
+    function cellColor(val, isFilter) {
+      if (isFilter) return val ? "#111111" : "transparent";
+      if (val === 0) return "transparent";
+      if (val < 25) return "#d9d9d9";
+      if (val < 50) return "#a6a6a6";
+      if (val < 80) return "#5c5c5c";
+      return "#111111";
+    }
+
+    function renderMatrix() {
+      const table = document.getElementById("matrixTable");
+      const year = state.matrixYear;
+      const filter = state.matrixFilter;
+      document.getElementById("matrixYearTitle").textContent = year;
+
+      let html = `<thead><tr class="border-b border-hairline">
+        <th class="sticky-col px-3 py-2 text-left text-[10px] uppercase tracking-widest">MO</th>`;
+      for (let d = 1; d <= 31; d++) {
+        html += `<th class="px-1 py-2 font-normal text-muted text-center min-w-[26px]">${d}</th>`;
+      }
+      html += `</tr></thead><tbody>`;
+
+      for (let m = 0; m < 12; m++) {
+        const daysInMonth = new Date(year, m + 1, 0).getDate();
+        html += `<tr class="border-b border-hairline">
+          <td class="sticky-col px-3 py-1.5 font-display font-bold text-xs tracking-tight">${MONTHS[m]}</td>`;
+
+        for (let d = 1; d <= 31; d++) {
+          if (d > daysInMonth) {
+            html += `<td class="p-1 bg-[#e5e5e5]/40"></td>`;
+            continue;
+          }
+          const ds = `${year}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const rec = state.data[ds];
+          const isFilter = filter !== "ALL";
+          const val = isFilter
+            ? (rec && rec.ticks && rec.ticks[filter] ? 100 : 0)
+            : getDayPct(ds);
+          const bg = cellColor(val, isFilter);
+          const isToday = ds === state.activeDate;
+
+          html += `<td class="p-1 text-center">
+            <button data-jump="${ds}" title="${ds} (${val}%)"
+              class="w-5 h-5 border ${isToday ? "border-ink border-2" : "border-hairline"} transition-transform hover:scale-110"
+              style="background:${bg}"></button>
+          </td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</tbody>`;
+      table.innerHTML = html;
+
+      table.querySelectorAll("button[data-jump]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.activeDate = btn.getAttribute("data-jump");
+          switchTab("today");
+          renderAll();
+        });
+      });
+    }
+
+    function renderStats() {
+      // Streak
+      let streak = 0;
+      let cursor = state.activeDate;
+      while (getDayPct(cursor) > 0 && streak < 3650) {
+        streak++;
+        cursor = addDays(cursor, -1);
+      }
+
+      // Month ticks & best day
+      const activeYM = state.activeDate.slice(0, 7);
+      let monthTicks = 0;
+      let bestDay = 0;
+
+      Object.keys(state.data).forEach((ds) => {
+        const rec = state.data[ds];
+        const count = rec && rec.ticks ? SCHEDULE_SLOTS.filter(s => rec.ticks[s.id]).length : 0;
+        if (ds.startsWith(activeYM)) monthTicks += count;
+        const pct = Math.round((count / SCHEDULE_SLOTS.length) * 100);
+        if (pct > bestDay) bestDay = pct;
+      });
+
+      document.getElementById("statStreak").textContent = `${streak}d`;
+      document.getElementById("statMonthTicks").textContent = monthTicks;
+      document.getElementById("statBestDay").textContent = `${bestDay}%`;
+    }
+
+    function renderAll() {
+      renderWeekStrip();
+      renderSchedule();
+      renderMatrix();
+      renderStats();
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(`tab-${tabName}`).classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        const active = b.getAttribute("data-tab") === tabName;
+        b.className = `nav-btn pb-1 transition-colors ${active ? "text-ink border-b-2 border-ink" : "text-muted hover:text-ink"}`;
+      });
+    }
+
+    function exportCSV() {
+      const rows = [["Date", "Slot", "Label", "Completed", "Note"]];
+      Object.keys(state.data).sort().forEach((ds) => {
+        const rec = state.data[ds];
+        SCHEDULE_SLOTS.forEach((s) => {
+          const done = rec.ticks && rec.ticks[s.id] ? "YES" : "NO";
+          const note = (rec.notes && rec.notes[s.id] ? rec.notes[s.id] : "").replace(/"/g, '""');
+          if (done === "YES" || note) {
+            rows.push([ds, s.id, `"${s.label}"`, done, `"${note}"`]);
+          }
+        });
+      });
+      const csv = rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `daily-os-backup-${toDateStr(new Date())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // --- 6. Firebase Init ---
+    async function initFirebase() {
+      loadLocalFallback();
+      renderAll();
+
+      try {
+        const cfg = {
+          apiKey: "AIzaSyAFEZ5N0IVg56o-jQyTIq3UfQuC3dM7EQE",
+          authDomain: "daily-os-tracker.firebaseapp.com",
+          projectId: "daily-os-tracker",
+          storageBucket: "daily-os-tracker.firebasestorage.app",
+          messagingSenderId: "230840020320",
+          appId: "1:230840020320:web:63e621f544bdf1e172c205",
+          measurementId: "G-HSWZ2LT2QL"
+        };
+
+        app = initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (user) {
+            const isAnon = user.isAnonymous;
+            updateSyncUI(
+              isAnon ? "Cloud Guest" : "Cloud Synced",
+              isAnon ? "Connected anonymously to Firestore" : `Synced: ${user.email || "Google Account"}`
+            );
+            document.getElementById("userIdDisplay").classList.remove("hidden");
+            document.getElementById("userIdText").textContent = user.uid;
+            document.getElementById("googleAuthBtn").classList.toggle("hidden", !isAnon);
+            document.getElementById("signOutBtn").classList.toggle("hidden", isAnon);
+            subscribeUserDocs(user.uid);
+          } else {
+            signInAnonymously(auth).catch((e) => {
+              console.warn("Anonymous auth failed:", e);
+              updateSyncUI("Local Fallback", "Enable Anonymous Auth in Firebase Console");
+            });
+          }
+        });
+      } catch (err) {
+        console.error("Firebase init error:", err);
+        updateSyncUI("Local Fallback", "Offline — saved in browser storage");
+      }
+    }
+
+    // --- 7. Event Listeners ---
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+    });
+
+    document.getElementById("prevDayBtn").addEventListener("click", () => {
+      state.activeDate = addDays(state.activeDate, -1);
+      renderAll();
+    });
+    document.getElementById("nextDayBtn").addEventListener("click", () => {
+      state.activeDate = addDays(state.activeDate, 1);
+      renderAll();
+    });
+    document.getElementById("jumpTodayBtn").addEventListener("click", () => {
+      state.activeDate = toDateStr(new Date());
+      renderAll();
+    });
+    document.getElementById("toggleSleepBtn").addEventListener("click", (e) => {
+      state.showSleep = !state.showSleep;
+      e.target.textContent = state.showSleep
+        ? "Hide Sleep Block (00:00 – 07:00)"
+        : "Show Sleep Block (00:00 – 07:00)";
+      renderSchedule();
+    });
+    document.getElementById("matrixYearSelect").addEventListener("change", (e) => {
+      state.matrixYear = Number(e.target.value);
+      renderMatrix();
+    });
+    document.getElementById("matrixFilterSelect").addEventListener("change", (e) => {
+      state.matrixFilter = e.target.value;
+      renderMatrix();
+    });
+    document.getElementById("exportCsvBtn").addEventListener("click", exportCSV);
+
+    document.getElementById("googleAuthBtn").addEventListener("click", async () => {
+      if (!auth) return;
+      try {
+        await signInWithPopup(auth, new GoogleAuthProvider());
+      } catch (err) {
+        alert("Google Sign-In failed. Make sure Google Sign-In is enabled and your GitHub Pages domain is added to Authorized domains in Firebase Console.");
+        console.error(err);
+      }
+    });
+    document.getElementById("signOutBtn").addEventListener("click", async () => {
+      if (!auth) return;
+      await signOut(auth);
+    });
+    document.getElementById("headerSyncPill").addEventListener("click", () => switchTab("stats"));
+
+    // Start
+    initFirebase();
+  </script>
+</body>
+</html>
